@@ -1,0 +1,369 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+// =========================================================================
+// NHÓM 1: DANH MỤC DÙNG CHUNG (MASTER DATA)
+// =========================================================================
+
+model OrgUnit {
+  id           Int       @id @default(autoincrement())
+  code         String?   @unique @db.VarChar(30)
+  name         String    @db.VarChar(255)
+  unitType     String    @map("unit_type") @db.VarChar(30) // SCHOOL | FACULTY | DEPARTMENT | CENTER | SUBJECT_GROUP
+  parentId     Int?      @map("parent_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  displayOrder Int       @default(0) @map("display_order")
+
+  parent             OrgUnit?             @relation("OrgHierarchy", fields: [parentId], references: [id])
+  children           OrgUnit[]            @relation("OrgHierarchy")
+  primaryAssignments EmployeeAssignment[] @relation("PrimaryUnit")
+  subjectAssignments EmployeeAssignment[] @relation("SubjectGroupUnit")
+  users              User[]
+
+  @@map("org_units")
+}
+
+model JobPosition {
+  id       Int    @id @default(autoincrement())
+  code     String? @unique @db.VarChar(30) // QL1.1, QL1.2, HC, CM...
+  name     String @db.VarChar(255)
+  category String @db.VarChar(50) // LANH_DAO_QUAN_LY | CHUYEN_NGANH | DUNG_CHUNG | HO_TRO_PHUC_VU
+
+  assignments EmployeeAssignment[]
+
+  @@map("job_positions")
+}
+
+model ProfessionalTitle {
+  id         Int     @id @default(autoincrement())
+  code       String  @unique @db.VarChar(30) // V.07.01.01, 01.003...
+  name       String  @db.VarChar(150)
+  rankGroup  String? @map("rank_group") @db.VarChar(20) // A3.1, A2.1, A1, B...
+  shortGroup String? @map("short_group") @db.VarChar(30) // GV, GV2, Chuyên viên, Nhân viên
+  isLecturer Boolean @default(false) @map("is_lecturer")
+
+  cddnHistories EmployeeCddnHistory[]
+
+  @@map("professional_titles")
+}
+
+model TrainingMajor {
+  id          Int     @id @default(autoincrement())
+  moetCode    String? @unique @map("moet_code") @db.VarChar(30)
+  name        String  @db.VarChar(255)
+  level4Group String? @map("level4_group") @db.VarChar(150) // Kinh doanh, Công nghệ thông tin...
+  fieldGroup  String? @map("field_group") @db.VarChar(30) // TN | XH | NV | KT-CN | K
+
+  degrees EmployeeDegree[]
+
+  @@map("training_majors")
+}
+
+// =========================================================================
+// NHÓM 2: HỒ SƠ NHÂN SỰ GỐC (CORE PROFILE)
+// =========================================================================
+
+model Employee {
+  id                       String    @id @default(uuid()) @db.Uuid
+  staffCode                String    @unique @map("staff_code") @db.VarChar(30) // Mã thẻ VC
+  newCardCode              String?   @unique @map("new_card_code") @db.VarChar(30)
+
+  lastName                 String    @map("last_name") @db.VarChar(100)
+  firstName                String    @map("first_name") @db.VarChar(50)
+  gender                   String    @db.VarChar(10) // NAM | NU
+  dateOfBirth              DateTime  @map("date_of_birth") @db.Date
+  placeOfBirth             String?   @map("place_of_birth") @db.VarChar(255)
+  hometown                 String?   @db.VarChar(255)
+  ethnicity                String    @default("Kinh") @db.VarChar(50)
+  religion                 String    @default("Không") @db.VarChar(50)
+  educationGeneral         String    @default("12/12") @map("education_general") @db.VarChar(20)
+
+  cccdNumber               String?   @unique @map("cccd_number") @db.VarChar(20)
+  cccdIssueDate            DateTime? @map("cccd_issue_date") @db.Date
+  cccdIssuePlace           String?   @map("cccd_issue_place") @db.VarChar(255)
+  bhxhNumber               String?   @unique @map("bhxh_number") @db.VarChar(20)
+  phone                    String?   @db.VarChar(20)
+  workEmail                String?   @map("work_email") @db.VarChar(150)
+  personalEmail            String?   @map("personal_email") @db.VarChar(150)
+
+  permanentAddressStreet   String?   @map("permanent_address_street") @db.VarChar(255)
+  permanentAddressWard     String?   @map("permanent_address_ward") @db.VarChar(100)
+  permanentAddressDistrict String?   @map("permanent_address_district") @db.VarChar(100)
+  currentAddress           String?   @map("current_address") @db.Text
+
+  partyProbationDate       DateTime? @map("party_probation_date") @db.Date
+  partyOfficialDate        DateTime? @map("party_official_date") @db.Date
+  firstWorkDate            DateTime? @map("first_work_date") @db.Date
+  joinedSectorYear         Int?      @map("joined_sector_year") @db.SmallInt
+  joinedSchoolDate         DateTime? @map("joined_school_date") @db.Date
+  officialRecruitmentDate  DateTime? @map("official_recruitment_date") @db.Date
+
+  employmentStatus         String    @default("ACTIVE") @map("employment_status") @db.VarChar(30)
+  createdAt                DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt                DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  contracts          EmploymentContract[]
+  assignments        EmployeeAssignment[]
+  cddnHistories      EmployeeCddnHistory[]
+  politicalRoles     PoliticalUnionRole[]
+  degrees            EmployeeDegree[]
+  academicTitles     AcademicTitle[]
+  certificates       EmployeeCertificate[]
+  statusHistories    EmployeeStatusHistory[]
+
+  @@index([employmentStatus])
+  @@index([firstName, lastName])
+  @@map("employees")
+}
+
+// =========================================================================
+// NHÓM 3: HỢP ĐỒNG, BỔ NHIỆM CHỨC VỤ, NGẠCH CDNN & ĐẢNG/ĐOÀN THỂ
+// =========================================================================
+
+model EmploymentContract {
+  id             String    @id @default(uuid()) @db.Uuid
+  employeeId     String    @map("employee_id") @db.Uuid
+  laborType      String    @map("labor_type") @db.VarChar(20) // BC | CTH | H68 | K-CM | K-CT | K-HT | K-PV | KV | BP
+  isTenured      Boolean   @default(false) @map("is_tenured")
+  contractNumber String?   @map("contract_number") @db.VarChar(100)
+  startDate      DateTime  @map("start_date") @db.Date
+  endDate        DateTime? @map("end_date") @db.Date
+  isCurrent      Boolean   @default(true) @map("is_current")
+  notes          String?   @db.Text
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, isCurrent])
+  @@index([endDate])
+  @@map("employment_contracts")
+}
+
+model EmployeeAssignment {
+  id              String    @id @default(uuid()) @db.Uuid
+  employeeId      String    @map("employee_id") @db.Uuid
+  orgUnitId       Int       @map("org_unit_id")
+  subjectGroupId  Int?      @map("subject_group_id")
+  jobPositionId   Int?      @map("job_position_id")
+
+  assignmentType  String    @map("assignment_type") @db.VarChar(30) // PRIMARY | CONCURRENT | DEPT_HEAD | ASSISTANT
+  positionTitle   String    @map("position_title") @db.VarChar(255)
+  positionCode    Int?      @map("position_code") @db.SmallInt
+  decisionNumber  String?   @map("decision_number") @db.VarChar(100)
+  appointmentDate DateTime? @map("appointment_date") @db.Date
+  termEndDate     DateTime? @map("term_end_date") @db.Date
+  isCurrent       Boolean   @default(true) @map("is_current")
+
+  employee     Employee     @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  orgUnit      OrgUnit      @relation("PrimaryUnit", fields: [orgUnitId], references: [id])
+  subjectGroup OrgUnit?     @relation("SubjectGroupUnit", fields: [subjectGroupId], references: [id])
+  jobPosition  JobPosition? @relation(fields: [jobPositionId], references: [id])
+
+  @@index([orgUnitId, assignmentType, isCurrent])
+  @@index([termEndDate])
+  @@map("employee_assignments")
+}
+
+model EmployeeCddnHistory {
+  id                  String    @id @default(uuid()) @db.Uuid
+  employeeId          String    @map("employee_id") @db.Uuid
+  professionalTitleId Int       @map("professional_title_id")
+  decisionNumber      String?   @map("decision_number") @db.VarChar(100)
+  effectiveDate       DateTime? @map("effective_date") @db.Date
+  salaryGrade         Int?      @map("salary_grade") @db.SmallInt
+  salaryCoefficient   Decimal?  @map("salary_coefficient") @db.Decimal(5, 2)
+  nextRaiseDate       DateTime? @map("next_raise_date") @db.Date
+  isCurrent           Boolean   @default(true) @map("is_current")
+
+  employee          Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  professionalTitle ProfessionalTitle @relation(fields: [professionalTitleId], references: [id])
+
+  @@index([employeeId, isCurrent])
+  @@map("employee_cddn_history")
+}
+
+model PoliticalUnionRole {
+  id               String    @id @default(uuid()) @db.Uuid
+  employeeId       String    @map("employee_id") @db.Uuid
+  organizationType String    @map("organization_type") @db.VarChar(20) // PARTY | TRADE_UNION | YOUTH_UNION
+  roleTitle        String    @map("role_title") @db.VarChar(255)
+  termPeriod       String?   @map("term_period") @db.VarChar(30)
+  startDate        DateTime? @map("start_date") @db.Date
+  endDate          DateTime? @map("end_date") @db.Date
+  isCurrent        Boolean   @default(true) @map("is_current")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, isCurrent])
+  @@map("political_union_roles")
+}
+
+// =========================================================================
+// NHÓM 4: ĐÀO TẠO, HỌC HÀM & CHỨNG CHỈ QUỐC TẾ / BỒI DƯỠNG
+// =========================================================================
+
+model EmployeeDegree {
+  id             String    @id @default(uuid()) @db.Uuid
+  employeeId     String    @map("employee_id") @db.Uuid
+  degreeLevel    String    @map("degree_level") @db.VarChar(30) // TS | THS | DH | CD | TC | KHAC
+  degreeCode     Int?      @map("degree_code") @db.SmallInt
+  majorId        Int?      @map("major_id")
+  majorNameRaw   String    @map("major_name_raw") @db.VarChar(255)
+  graduationYear Int?      @map("graduation_year") @db.SmallInt
+  issuedDate     DateTime? @map("issued_date") @db.Date
+  institution    String?   @db.VarChar(255)
+  issuingCountry String    @default("Việt Nam") @map("issuing_country") @db.VarChar(100)
+  studyMode      String    @default("DOMESTIC") @map("study_mode") @db.VarChar(30) // DOMESTIC | ABROAD | JOINT_PROGRAM
+  isHighest      Boolean   @default(false) @map("is_highest")
+
+  employee Employee       @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  major    TrainingMajor? @relation(fields: [majorId], references: [id])
+
+  @@index([employeeId, degreeLevel, isHighest])
+  @@map("employee_degrees")
+}
+
+model AcademicTitle {
+  id            String  @id @default(uuid()) @db.Uuid
+  employeeId    String  @map("employee_id") @db.Uuid
+  title         String  @db.VarChar(10) // GS | PGS
+  conferredYear Int?    @map("conferred_year") @db.SmallInt
+  fieldName     String? @map("field_name") @db.VarChar(150)
+  isHighest     Boolean @default(true) @map("is_highest")
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, isHighest])
+  @@map("academic_titles")
+}
+
+model EmployeeCertificate {
+  id                  String    @id @default(uuid()) @db.Uuid
+  employeeId          String    @map("employee_id") @db.Uuid
+  certCategory        String    @map("cert_category") @db.VarChar(30) // NGOAI_NGU | TIN_HOC | QPAN | QLNN | CHINH_TRI | NVSP | BOI_DUONG_CDNN
+  languageName        String?   @map("language_name") @db.VarChar(50)
+  levelOrName         String    @map("level_or_name") @db.VarChar(150)
+  scoreValue          Decimal?  @map("score_value") @db.Decimal(5, 2)
+  cefrLevel           String?   @map("cefr_level") @db.VarChar(10) // A1 | A2 | B1 | B2 | C1 | C2
+  isInternationalCert Boolean   @default(false) @map("is_international_cert")
+  issuedYear          Int?      @map("issued_year") @db.SmallInt
+  issuedDate          DateTime? @map("issued_date") @db.Date
+  issuingOrg          String?   @map("issuing_org") @db.VarChar(255)
+  details             String?   @db.Text
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, certCategory])
+  @@index([cefrLevel, isInternationalCert])
+  @@map("employee_certificates")
+}
+
+// =========================================================================
+// NHÓM 5: BIẾN ĐỘNG, CHỐT SỔ THÁNG, MẪU XUẤT EXCEL & PHÂN QUYỀN
+// =========================================================================
+
+model EmployeeStatusHistory {
+  id             String   @id @default(uuid()) @db.Uuid
+  employeeId     String   @map("employee_id") @db.Uuid
+  eventType      String   @map("event_type") @db.VarChar(30) // HIRED | RETIRED | RESIGNED | TRANSFERRED | REHIRED
+  effectiveDate  DateTime @map("effective_date") @db.Date
+  decisionNumber String?  @map("decision_number") @db.VarChar(100)
+  reason         String?  @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, effectiveDate])
+  @@map("employee_status_history")
+}
+
+model MonthlySnapshot {
+  id           Int      @id @default(autoincrement())
+  reportMonth  DateTime @unique @map("report_month") @db.Date
+  totalActive  Int      @map("total_active")
+  summaryStats Json     @map("summary_stats") @db.JsonB
+  lockedById   String?  @map("locked_by") @db.Uuid
+  lockedAt     DateTime @default(now()) @map("locked_at") @db.Timestamptz
+
+  lockedBy User? @relation(fields: [lockedById], references: [id])
+
+  @@map("monthly_snapshots")
+}
+
+model ExportTemplate {
+  id              Int      @id @default(autoincrement())
+  templateName    String   @map("template_name") @db.VarChar(150)
+  description     String?  @db.Text
+  selectedColumns Json     @map("selected_columns") @db.JsonB
+  defaultFilters  Json?    @map("default_filters") @db.JsonB
+  createdById     String?  @map("created_by") @db.Uuid
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  createdBy User? @relation(fields: [createdById], references: [id])
+
+  @@map("export_templates")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String   @unique @db.VarChar(50)
+  passwordHash String   @map("password_hash") @db.Text
+  fullName     String   @map("full_name") @db.VarChar(150)
+  role         String   @db.VarChar(30) // ADMIN | HR_MANAGER | HR_SPECIALIST | VIEWER
+  orgUnitId    Int?     @map("org_unit_id")
+  isActive     Boolean  @default(true) @map("is_active")
+
+  orgUnit         OrgUnit?          @relation(fields: [orgUnitId], references: [id])
+  auditLogs       AuditLog[]
+  importBatches   ImportBatch[]
+  snapshots       MonthlySnapshot[]
+  exportTemplates ExportTemplate[]
+
+  @@map("users")
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  userId    String?  @map("user_id") @db.Uuid
+  batchId   String?  @map("batch_id") @db.Uuid
+  tableName String   @map("table_name") @db.VarChar(50)
+  recordId  String   @map("record_id") @db.VarChar(50)
+  action    String   @db.VarChar(20) // INSERT | UPDATE | DELETE
+  oldData   Json?    @map("old_data") @db.JsonB
+  newData   Json?    @map("new_data") @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user  User?        @relation(fields: [userId], references: [id])
+  batch ImportBatch? @relation(fields: [batchId], references: [id])
+
+  @@index([batchId])
+  @@index([tableName, recordId])
+  @@map("audit_logs")
+}
+
+model ImportBatch {
+  id             String    @id @default(uuid()) @db.Uuid
+  batchCode      String    @unique @map("batch_code") @db.VarChar(50)
+  fileName       String    @map("file_name") @db.VarChar(255)
+  storedFilePath String    @map("stored_file_path") @db.Text
+  totalRows      Int       @map("total_rows")
+  updatedRows    Int       @map("updated_rows")
+  status         String    @default("COMPLETED") @db.VarChar(20) // COMPLETED | ROLLED_BACK
+  importedById   String?   @map("imported_by") @db.Uuid
+  importedAt     DateTime  @default(now()) @map("imported_at") @db.Timestamptz
+  rolledBackAt   DateTime? @map("rolled_back_at") @db.Timestamptz
+
+  importedBy User?      @relation(fields: [importedById], references: [id])
+  auditLogs  AuditLog[]
+
+  @@map("import_batches")
+}

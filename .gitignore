@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Environment variables (Bảo mật thông tin DB & JWT)
+.env
+.env.*
+!.env.example
+
+# Prisma & Database local data
+postgres_data/
+*.sql.bak
+
+# Uploads & Dữ liệu nhân sự nhạy cảm (CCCD, BHXH, Excel gốc)
+uploads/
+*.xlsx
+*.xls
+*.csv
+
+# Logs & OS files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
