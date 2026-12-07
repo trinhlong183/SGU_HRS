@@ -19,6 +19,8 @@ Tuân thủ nghiêm ngặt kiến trúc 5 nhóm bảng trong `apps/backend/prism
 3. **Quá trình công tác (1-N):** `employment_contracts`, `employee_assignments` (`PRIMARY`, `CONCURRENT`, `DEPT_HEAD`, `ASSISTANT`), `employee_cddn_history`, `political_union_roles`.
 4. **Đào tạo & Chứng chỉ (1-N):** `employee_degrees` (có `issuing_country` và `study_mode`: `DOMESTIC | ABROAD | JOINT_PROGRAM`), `academic_titles` (`GS | PGS`), `employee_certificates` (chuẩn hóa ngoại ngữ qua `cefr_level`: `A1..C2` và `is_international_cert`).
 5. **Hệ thống & Lịch sử:** `employee_status_history`, `monthly_snapshots`, `export_templates`, `users`, `audit_logs`, `import_batches`.
+6. **Prisma Client Path:** Import PrismaClient và các model types từ đường dẫn tương đối tới `apps/backend/generated/prisma` (không import từ `@prisma/client`).
+
 
 ### Ràng buộc dữ liệu & Quy tắc Prisma bắt buộc:
 - **Không lưu cột tính toán động:** Không tạo cột `age` (tuổi) hay `seniority` (thâm niên) trong DB. Luôn tính động từ `date_of_birth` và `joined_school_date`.
@@ -37,7 +39,7 @@ Tuân thủ nghiêm ngặt kiến trúc 5 nhóm bảng trong `apps/backend/prism
 ## 5. Quy chuẩn Code & Review (Tối ưu cho Vibecoding)
 - Viết code rõ ràng, tách service theo từng module nghiệp vụ (`employees`, `reports`, `excel-sync`, `master-data`).
 - Mỗi hàm xử lý nghiệp vụ không dài quá 50 dòng; ưu tiên đặt tên biến/hàm tiếng Anh sát nghĩa nghiệp vụ hành chính công.
-- Khi tạo hoặc sửa tính năng, luôn sinh kèm:
+- Sau khi phương án được duyệt ở Phase 3, khi triển khai tính năng luôn sinh kèm:
   1. Migration/Schema update (nếu có).
   2. Validation Zod ở `packages/shared`.
   3. Tóm tắt ngắn gọn các file đã tạo/sửa và hướng dẫn test nhanh (curl hoặc bước click trên UI) ở cuối câu trả lời để người dùng review.
